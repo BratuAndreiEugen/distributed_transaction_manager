@@ -1,0 +1,74 @@
+services:
+  db-1:
+    image: postgres:latest
+    container_name: db-1
+    ports:
+      - "5440:5432"
+    networks:
+      - mfpc-net
+    volumes:
+      - db-1-data:/var/lib/postgresql/data
+      - ../dbInitScripts/init-db-1.sql:/docker-entrypoint-initdb.d/init-db-1.sql:ro
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB_1}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db-2:
+    image: postgres:latest
+    container_name: db-2
+    ports:
+      - "5441:5432"
+    networks:
+      - mfpc-net
+    volumes:
+      - db-2-data:/var/lib/postgresql/data
+      - ../dbInitScripts/init-db-2.sql:/docker-entrypoint-initdb.d/init-db-2.sql:ro
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB_2}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  spring-mfpc-app:
+    image: spring-mfpc:latest
+    container_name: spring-mfpc-app
+    ports:
+      - "8090:8090"
+    networks:
+      - mfpc-net
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB_1=${POSTGRES_DB_1}
+      - POSTGRES_DB_2=${POSTGRES_DB_2}
+    entrypoint:
+      - java
+      - -jar
+      - api.jar
+      - --spring.profiles.active=prod-local
+    depends_on:
+      db-1:
+        condition: service_healthy
+      db-2:
+        condition: service_healthy
+
+volumes:
+  db-1-data:
+    name: db-1-data
+  db-2-data:
+    name: db-2-data
+
+networks:
+  mfpc-net:
+    name: mfpc-net
+    driver: bridge

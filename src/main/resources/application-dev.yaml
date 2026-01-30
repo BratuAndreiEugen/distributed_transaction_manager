@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    db1:
+      jdbc-url: jdbc:postgresql://localhost:5440/${POSTGRES_DB_1}
+      username: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+      driver-class-name: org.postgresql.Driver
+    db2:
+      jdbc-url: jdbc:postgresql://localhost:5441/${POSTGRES_DB_2}
+      username: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+      driver-class-name: org.postgresql.Driver
