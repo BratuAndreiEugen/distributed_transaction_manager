@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.UUID;
 
 @Repository
 public class TestTransactionClientRepository {
@@ -28,7 +29,7 @@ public class TestTransactionClientRepository {
         String sql = "SELECT id, full_name, email, password, user_type FROM users";
 
         return db1.query(sql, (rs, rowNum) -> new User(
-                rs.getInt("id"),
+                UUID.fromString(rs.getString("id")),
                 rs.getString("full_name"),
                 rs.getString("email"),
                 rs.getString("password"),
@@ -40,7 +41,7 @@ public class TestTransactionClientRepository {
         String sql = "SELECT id, departure, destination, airline, departure_date, arrival_date, total_seats, available_seats, price FROM flights";
 
         return db1.query(sql, (rs, rowNum) -> new Flight(
-                rs.getInt("id"),
+                UUID.fromString(rs.getString("id")),
                 rs.getString("departure"),
                 rs.getString("destination"),
                 rs.getString("airline"),
@@ -56,17 +57,17 @@ public class TestTransactionClientRepository {
         String sql = "SELECT id, seat_number, user_id, flight_id FROM tickets";
 
         return db1.query(sql, (rs, rowNum) -> new Ticket(
-                rs.getInt("id"),
+                UUID.fromString(rs.getString("id")),
                 rs.getInt("seat_number"),
-                rs.getInt("user_id"),
-                rs.getInt("flight_id")
+                UUID.fromString(rs.getString("user_id")),
+                UUID.fromString(rs.getString("flight_id"))
         ));
     }
 
     public List<TravelInsurance> testGetInsurances(){
         String sql = "SELECT id, holder_full_name, destination, start_date, end_date, insurance_type FROM travel_insurances";
         return db2.query(sql, (rs, rowNum) -> new TravelInsurance(
-                rs.getInt("id"),
+                UUID.fromString(rs.getString("id")),
                 rs.getString("holder_full_name"),
                 rs.getString("destination"),
                 rs.getString("start_date"),

@@ -1,15 +1,17 @@
 package com.example.mfpc.domain;
 
 import com.example.mfpc.domain.enums.UserType;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
+
+import java.util.UUID;
 
 @AllArgsConstructor
+@NoArgsConstructor
 @Getter
 @Setter
+@Builder
 public class User {
-    private Integer id;
+    private UUID id;
     private String fullName;
     private String email;
     private String password;
