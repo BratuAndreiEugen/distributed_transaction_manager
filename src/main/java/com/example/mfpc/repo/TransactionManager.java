@@ -10,14 +10,13 @@ import org.springframework.stereotype.Repository;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 
 @Repository
 public class TransactionManager {
     private final JdbcTemplate db1;
     private final JdbcTemplate db2;
     private List<AppLevelTransaction> transactionList;
-    private AtomicInteger lastTransactionId;
+
     private final List<AppLevelLock> locks;
     private final List<WaitForEntry> waitForGraph;
     private AtomicBoolean checkingForDeadlock;
@@ -31,19 +30,22 @@ public class TransactionManager {
         this.transactionList = new CopyOnWriteArrayList<>();
         this.locks = new ArrayList<>();
         this.waitForGraph = new ArrayList<>();
-        this.lastTransactionId  = new AtomicInteger(0);
         this.checkingForDeadlock = new AtomicBoolean(false);
     }
 
-    public void wipeTransaction(Integer currentTransactionId){
+    public void addTransaction(AppLevelTransaction transaction){
+        transactionList.add(transaction);
+    }
+
+    public void wipeTransaction(AppLevelTransaction transaction){
         synchronized (locks) {
-            locks.removeIf(lock -> lock.getTransactionId().equals(currentTransactionId));
+            locks.removeIf(lock -> lock.getTransactionId().equals(transaction.getId()));
         }
         synchronized (waitForGraph){
-            waitForGraph.removeIf(entry -> entry.getOwningTransactionId().equals(currentTransactionId));
+            waitForGraph.removeIf(entry -> entry.getOwningTransactionId().equals(transaction.getId()));
             for(WaitForEntry entry : waitForGraph)
             {
-                entry.getWaitingTransactionIds().removeIf(id -> id.equals(currentTransactionId));
+                entry.getWaitingTransactionIds().removeIf(id -> id.equals(transaction.getId()));
             }
         }
     }
@@ -51,7 +53,7 @@ public class TransactionManager {
     public List<List<Map<String, Object>>> dynamicallyExecuteTransaction(AppLevelTransaction transaction) {
         List<List<Map<String, Object>>> results = new ArrayList<>();
         for(SQLInstruction instruction : transaction.getInstructionList()){
-            if (instruction.getRollbackString().equals("NONE")){
+            if (instruction.getRollbackString().equals("NONE") && instruction.getResourceId() == null){
                 AppLevelLock lock;
                 Integer waitCounter = 0;
                 do {
@@ -110,7 +112,7 @@ public class TransactionManager {
                 if (cycleDetected) {
                     /// Victim is current transaction
                     transaction.abort();
-                    wipeTransaction(transaction.getId());
+                    wipeTransaction(transaction);
                     throw new DeadlockVictimException("[" + transaction.getId() + "] The transaction has been selected as victim in a deadlock cycle and thus has been aborted");
                 }
             }finally {
@@ -130,6 +132,9 @@ public class TransactionManager {
                 if (lock.getType() == LockType.WRITE && lock.getDbRecord().getTable().equals(tableName)) {
                     synchronized (waitForGraph) {
                         for (WaitForEntry entry : waitForGraph) {
+                            if(entry.getOwningTransactionId().equals(transaction.getId()))
+                                continue;
+
                             if(entry.getTable().equals(tableName) && entry.getRecordId() != null){ /// the owning transaction is writing
                                 entry.getWaitingTransactionIds().add(transaction.getId());
                             }
@@ -159,6 +164,9 @@ public class TransactionManager {
                         || (lock.getType() == LockType.WRITE && lock.getDbRecord().getTable().equals(tableName) && (lock.getDbRecord().getResourceId().equals(resourceId) || lock.getDbRecord().getResourceId().toString().equals(MULTIPLE_ROWS)))) {
                     synchronized (waitForGraph) {
                         for (WaitForEntry entry : waitForGraph) {
+                            if(entry.getOwningTransactionId().equals(transaction.getId()))
+                                continue;
+
                             if(entry.getRecordId() == null && entry.getTable().equals(tableName)){ /// the owning transaction is reading
                                 entry.getWaitingTransactionIds().add(transaction.getId());
                             }
@@ -179,9 +187,9 @@ public class TransactionManager {
         }
     }
 
-    public AppLevelLock acquireLock(AppLevelTransaction transaction, SQLInstruction instruction){
+    public void acquireLock(AppLevelTransaction transaction, SQLInstruction instruction){
         AppLevelLock lock;
-        if(instruction.getRollbackString().equals("NONE")) {
+        if(instruction.getRollbackString().equals("NONE") && instruction.getResourceId() == null) {
             Integer waitCounter = 0;
             do {
                 waitCounter++;
@@ -195,6 +203,5 @@ public class TransactionManager {
                 lock = tryWriteLock(transaction, instruction.getTableName(), instruction.getResourceId(), waitCounter);
             } while (lock == null);
         }
-        return lock;
     }
 }

@@ -18,7 +18,12 @@ public class AppLevelTransaction {
     private TransactionStatus status;
     private List<SQLInstruction> instructionList;
 
-    public synchronized void abort(){
+    public AppLevelTransaction(TransactionStatus status, List<SQLInstruction> instructionList) {
+        this.status = status;
+        this.instructionList = instructionList;
+    }
+
+    public void abort(){
         if(this.status == TransactionStatus.ABORTED){
             return;
         }
@@ -32,7 +37,7 @@ public class AppLevelTransaction {
         this.status = TransactionStatus.ABORTED;
     }
 
-    public synchronized void commit(){
+    public void commit(){
         this.status = TransactionStatus.COMMITTED;
     }
 

@@ -15,4 +15,6 @@ public class TicketDto {
     private Integer seatNumber;
     private UUID userId;
     private UUID flightId;
+    private String insuranceType;
+    private String endDate;
 }

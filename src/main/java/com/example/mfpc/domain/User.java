@@ -23,4 +23,11 @@ public class User {
         this.password = password;
         this.userType = userType;
     }
+
+    public User(UUID id, String fullName, String email, UserType userType) {
+        this.id = id;
+        this.fullName = fullName;
+        this.email = email;
+        this.userType = userType;
+    }
 }
