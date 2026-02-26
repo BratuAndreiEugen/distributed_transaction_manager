@@ -102,7 +102,6 @@ public class TransactionManager {
     private void checkForDeadlock(AppLevelTransaction transaction, Integer counter){
         if(counter > 20 && checkingForDeadlock.compareAndSet(false, true)){
             try {
-                /// Deadlock Checker returns a list with the involved transactions, the victim will be the first
                 Set<Integer> visited = new HashSet<>();
                 boolean cycleDetected = false;
 
@@ -110,7 +109,6 @@ public class TransactionManager {
                     cycleDetected = deadlockDetection(transaction.getId(), transaction.getId(), visited);
                 }
                 if (cycleDetected) {
-                    /// Victim is current transaction
                     transaction.abort();
                     wipeTransaction(transaction);
                     throw new DeadlockVictimException("[" + transaction.getId() + "] The transaction has been selected as victim in a deadlock cycle and thus has been aborted");
