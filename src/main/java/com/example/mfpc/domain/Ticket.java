@@ -1,19 +1,21 @@
 package com.example.mfpc.domain;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
+
+import java.util.UUID;
 
 @AllArgsConstructor
+@NoArgsConstructor
 @Getter
 @Setter
+@Builder
 public class Ticket {
-    private Integer id;
+    private UUID id;
     private Integer seatNumber;
-    private Integer userId;
-    private Integer flightId;
+    private UUID userId;
+    private UUID flightId;
 
-    public Ticket(Integer seatNumber, Integer userId, Integer flightId) {
+    public Ticket(Integer seatNumber, UUID userId, UUID flightId) {
         this.seatNumber = seatNumber;
         this.userId = userId;
         this.flightId = flightId;

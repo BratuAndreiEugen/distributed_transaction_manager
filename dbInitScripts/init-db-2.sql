@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS travel_insurances (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     holder_full_name VARCHAR(255) NOT NULL,
     destination VARCHAR(255) NOT NULL,
     start_date TIMESTAMP NOT NULL,

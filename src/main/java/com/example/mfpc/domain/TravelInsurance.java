@@ -1,15 +1,17 @@
 package com.example.mfpc.domain;
 
 import com.example.mfpc.domain.enums.InsuranceType;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
+
+import java.util.UUID;
 
 @AllArgsConstructor
+@NoArgsConstructor
 @Getter
 @Setter
+@Builder
 public class TravelInsurance {
-    private Integer id;
+    private UUID id;
     private String holderFullName;
     private String destination;
     private String startDate;
